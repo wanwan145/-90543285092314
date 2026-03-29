@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>每日热量缺口计算器 | 科学减重工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .card {
+            max-width: 780px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(0px);
+        }
+
+        .card-header {
+            background: #2c3e66;
+            background: linear-gradient(135deg, #1e2f4b, #2c3e66);
+            padding: 1.5rem 2rem;
+            color: white;
+        }
+
+        .card-header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            margin-bottom: 0.4rem;
+        }
+
+        .card-header p {
+            font-size: 0.9rem;
+            opacity: 0.85;
+        }
+
+        .card-body {
+            padding: 2rem 2rem 1.8rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: #1f2f3e;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .input-group label i {
+            font-style: normal;
+            font-weight: normal;
+            font-size: 1rem;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 1.2rem;
+            background: #f8fafc;
+            padding: 0.6rem 1rem;
+            border-radius: 1.2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .radio-group label {
+            font-weight: 500;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            background: #fefefe;
+            border: 1px solid #cbd5e1;
+            border-radius: 1rem;
+            padding: 0.7rem 1rem;
+            font-size: 1rem;
+            transition: all 0.2s;
+            outline: none;
+            width: 100%;
+            font-weight: 500;
+        }
+
+        input:focus, select:focus {
+            border-color: #2c3e66;
+            box-shadow: 0 0 0 3px rgba(44, 62, 102, 0.2);
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.5;
+        }
+
+        .activity-hint {
+            font-size: 0.7rem;
+            color: #5b6e8c;
+            margin-top: 4px;
+        }
+
+        .results {
+            background: #f1f5f9;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin: 1.5rem 0 1rem;
+            border: 1px solid #e2edf7;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0.7rem 0;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #1e2a3a;
+            font-size: 1rem;
+        }
+
+        .result-value {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #0f172a;
+            letter-spacing: 0.5px;
+        }
+
+        .deficit-badge {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .deficit-positive {
+            color: #2b7e3a;
+            background: #e0f2e9;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+
+        .deficit-negative {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+
+        .deficit-neutral {
+            color: #7c6e1f;
+            background: #fef9e3;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+
+        .advice-box {
+            background: #ffffffdb;
+            margin-top: 1rem;
+            padding: 1rem 1.2rem;
+            border-radius: 1.2rem;
+            font-size: 0.85rem;
+            border-left: 4px solid #2c3e66;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .advice-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #1e2f4b;
+        }
+
+        .warning {
+            background: #fff3e0;
+            border-left-color: #e67e22;
+            margin-top: 12px;
+        }
+
+        .footer-note {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #5a6e8a;
+            border-top: 1px solid #e2edf7;
+            padding-top: 1.2rem;
+            margin-top: 1rem;
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+
+        @media (max-width: 580px) {
+            .card-body {
+                padding: 1.5rem;
+            }
+            .result-value {
+                font-size: 1.2rem;
+            }
+            .radio-group {
+                flex-wrap: wrap;
+                gap: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="card-header">
+        <h1>🔥 每日热量缺口计算器</h1>
+        <p>基础代谢 · 真实消耗 · 热量盈亏 | 科学管理体重</p>
+    </div>
+    <div class="card-body">
+        <div class="form-grid">
+            <!-- 性别 -->
+            <div class="input-group">
+                <label>🧬 性别</label>
+                <div class="radio-group" id="gender-group">
+                    <label>
+                        <input type="radio" name="gender" value="male" checked> 男性
+                    </label>
+                    <label>
+                        <input type="radio" name="gender" value="female"> 女性
+                    </label>
+                </div>
+            </div>
+            <!-- 年龄 -->
+            <div class="input-group">
+                <label>📅 年龄 (岁)</label>
+                <input type="number" id="age" value="30" min="15" max="110" step="1" placeholder="18-100">
+            </div>
+            <!-- 体重 -->
+            <div class="input-group">
+                <label>⚖️ 体重 (kg)</label>
+                <input type="number" id="weight" value="70" min="20" max="250" step="0.1" placeholder="体重">
+            </div>
+            <!-- 身高 -->
+            <div class="input-group">
+                <label>📏 身高 (cm)</label>
+                <input type="number" id="height" value="175" min="100" max="250" step="0.5" placeholder="身高">
+            </div>
+            <!-- 活动水平 -->
+            <div class="input-group">
+                <label>🏃 日常活动水平</label>
+                <select id="activity">
+                    <option value="1.2">久坐/很少运动 (办公室工作, 几乎不锻炼)</option>
+                    <option value="1.375">轻度活动 (每周轻运动1-3天)</option>
+                    <option value="1.55" selected>中度活动 (每周中等强度3-5天)</option>
+                    <option value="1.725">高度活动 (每日锻炼/高强度运动6-7天)</option>
+                    <option value="1.9">极高度活动 (体力劳动者/运动员)</option>
+                </select>
+                <div class="activity-hint">* 根据日常运动频率选择</div>
+            </div>
+            <!-- 每日摄入热量 -->
+            <div class="input-group">
+                <label>🍽️ 每日摄入热量 (kcal)</label>
+                <input type="number" id="calories-in" value="2200" min="300" max="6000" step="50" placeholder="你今天吃进的热量">
+            </div>
+        </div>
+
+        <!-- 计算结果区域 -->
+        <div class="results">
+            <div class="result-item">
+                <span class="result-label">基础代谢率 BMR</span>
+                <span class="result-value" id="bmrValue">-- kcal</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">每日总消耗 TDEE</span>
+                <span class="result-value" id="tdeeValue">-- kcal</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🔥 热量缺口 (TDEE - 摄入)</span>
+                <span class="result-value" id="deficitDisplay">-- kcal</span>
+            </div>
+            <div class="result-item" id="deficitInterpret" style="font-size:0.85rem; color:#2d3e5f; justify-content:flex-start; gap: 10px; flex-wrap:wrap;">
+                <!-- 动态说明占位 -->
+            </div>
+        </div>
+
+        <!-- 个性化建议 & 减重指导 -->
+        <div class="advice-box" id="adviceBox">
+            <div class="advice-title">📘 减脂 / 增肌建议</div>
+            <div id="dynamicAdvice">正在计算中...</div>
+        </div>
+        <div class="advice-box warning" id="warningBox">
+            <div class="advice-title">⚠️ 健康提醒</div>
+            <div id="healthWarning">确保摄入不低于基础代谢率(BMR)，每周减重建议0.5~1kg (约300~500大卡缺口)。</div>
+        </div>
+        <div class="footer-note">
+            ※ 基于 Mifflin-St Jeor 公式计算，活动系数仅供参考。如有特殊健康状况请咨询营养师或医生。
+        </div>
+    </div>
+</div>
+
+<script>
+    // DOM 元素绑定
+    const genderMale = document.querySelector('input[value="male"]');
+    const genderFemale = document.querySelector('input[value="female"]');
+    const ageInput = document.getElementById('age');
+    const weightInput = document.getElementById('weight');
+    const heightInput = document.getElementById('height');
+    const activitySelect = document.getElementById('activity');
+    const caloriesInInput = document.getElementById('calories-in');
+
+    // 显示元素
+    const bmrSpan = document.getElementById('bmrValue');
+    const tdeeSpan = document.getElementById('tdeeValue');
+    const deficitSpan = document.getElementById('deficitDisplay');
+    const deficitInterpretDiv = document.getElementById('deficitInterpret');
+    const dynamicAdviceDiv = document.getElementById('dynamicAdvice');
+    const healthWarningDiv = document.getElementById('healthWarning');
+
+    // 辅助函数: 获取性别 (male / female)
+    function getGender() {
+        return genderMale.checked ? 'male' : 'female';
+    }
+
+    // 获取有效数值 (带校验)
+    function getNumber(id, defaultValue, minVal, maxVal) {
+        let val = parseFloat(document.getElementById(id).value);
+        if (isNaN(val)) return defaultValue;
+        if (minVal !== undefined && val < minVal) return minVal;
+        if (maxVal !== undefined && val > maxVal) return maxVal;
+        return val;
+    }
+
+    // 计算BMR (Mifflin-St Jeor)
+    function calculateBMR(weightKg, heightCm, ageYears, gender) {
+        if (gender === 'male') {
+            return (10 * weightKg) + (6.25 * heightCm) - (5 * ageYears) + 5;
+        } else {
+            return (10 * weightKg) + (6.25 * heightCm) - (5 * ageYears) - 161;
+        }
+    }
+
+    // 主计算与渲染
+    function updateAll() {
+        // 获取输入数据
+        const gender = getGender();
+        let age = getNumber('age', 30, 15, 110);
+        let weight = getNumber('weight', 70, 20, 250);
+        let height = getNumber('height', 175, 100, 250);
+        let activityFactor = parseFloat(activitySelect.value);
+        let calorieIntake = getNumber('calories-in', 2200, 300, 8000);
+
+        // 有效性校验 如果年龄体重身高任意无效 (极小边界保护)
+        if (isNaN(age) || isNaN(weight) || isNaN(height) || weight <= 0 || height <= 0 || age < 10) {
+            bmrSpan.innerText = '输入无效';
+            tdeeSpan.innerText = '检查数据';
+            deficitSpan.innerText = '-- kcal';
+            deficitInterpretDiv.innerHTML = '<span style="color:#b91c1c;">请填写有效的年龄/身高/体重</span>';
+            dynamicAdviceDiv.innerText = '请正确填写身高体重及年龄';
+            return;
+        }
+
+        // 修正边界显示数值（回写确保）
+        document.getElementById('age').value = age;
+        document.getElementById('weight').value = weight;
+        document.getElementById('height').value = height;
+        document.getElementById('calories-in').value = calorieIntake;
+
+        // 计算 BMR
+        let bmr = calculateBMR(weight, height, age, gender);
+        bmr = Math.round(bmr);
+        // 计算 TDEE
+        let tdee = Math.round(bmr * activityFactor);
+        // 摄入热量
+        let intake = Math.round(calorieIntake);
+        // 热量缺口 = TDEE - 摄入
+        let deficit = tdee - intake;
+        
+        // 展示基础值
+        bmrSpan.innerText = bmr.toLocaleString() + ' kcal';
+        tdeeSpan.innerText = tdee.toLocaleString() + ' kcal';
+        
+        // 显示缺口及样式
+        let deficitText = '';
+        let deficitColorClass = '';
+        if (deficit > 0) {
+            deficitText = `+${deficit.toLocaleString()} kcal (热量赤字)`;
+            deficitColorClass = 'deficit-positive';
+        } else if (deficit < 0) {
+            deficitText = `${deficit.toLocaleString()} kcal (热量盈余)`;
+            deficitColorClass = 'deficit-negative';
+        } else {
+            deficitText = `0 kcal (收支平衡)`;
+            deficitColorClass = 'deficit-neutral';
+        }
+        deficitSpan.innerHTML = `<span class="${deficitColorClass}" style="display:inline-block;">${deficitText}</span>`;
+        
+        // 缺口解释文案
+        let interpretation = '';
+        if (deficit > 0) {
+            interpretation = `✅ 当前处于热量赤字状态，身体每天多消耗 ${deficit.toLocaleString()} 大卡，有利于体重下降。`;
+        } else if (deficit < 0) {
+            interpretation = `⚠️ 当前处于热量盈余状态，每日超出 ${Math.abs(deficit).toLocaleString()} 大卡，可能导致体重增加。`;
+        } else {
+            interpretation = `⚖️ 摄入等于消耗，体重维持稳定。`;
+        }
+        deficitInterpretDiv.innerHTML = `<span style="font-size:0.85rem;">${interpretation}</span>`;
+        
+        // ----------------- 动态减重建议区域 -----------------
+        // 健康减重推荐缺口范围 300~500 kcal (每周0.3~0.5kg脂肪)
+        const recommendedDeficitLow = 300;
+        const recommendedDeficitHigh = 500;
+        let adviceMsg = '';
+        
+        // 若缺口为正，给出调整建议
+        if (deficit > 0) {
+            if (deficit < recommendedDeficitLow) {
+                adviceMsg = `📉 当前每日赤字 ${deficit} kcal，减脂速度较温和。可考虑增加运动或微调饮食，将缺口提升至 ${recommendedDeficitLow}-${recommendedDeficitHigh} kcal 以每周减0.3~0.5kg。`;
+            } else if (deficit > recommendedDeficitHigh && deficit <= 800) {
+                adviceMsg = `⚡ 每日赤字 ${deficit} kcal，减脂速度较快，预计每周减0.6~0.8kg。注意保证营养充足，避免肌肉流失。`;
+            } else if (deficit > 800) {
+                adviceMsg = `🚨 赤字过大 (${deficit} kcal) 可能影响代谢和健康！强烈建议增加热量摄入，每日赤字最好控制在500 kcal以内，除非有专业指导。`;
+            } else {
+                adviceMsg = `🎯 完美！每日赤字 ${deficit} kcal 处于健康减脂黄金区间（300~500 kcal），可持续减重且不易反弹。`;
+            }
+            // 推荐摄入建议 (基于TDEE-500)
+            let idealIntakeForLoss = tdee - 500;
+            if (idealIntakeForLoss < bmr && idealIntakeForLoss > 0) {
+                adviceMsg += ` 推荐摄入 ≈ ${idealIntakeForLoss} kcal/天 (即TDEE-500)，当前摄入 ${intake} kcal，${intake > idealIntakeForLoss ? '建议再减少'+(intake-idealIntakeForLoss)+'kcal' : '已经很接近理想值'}。`;
+            } else if (idealIntakeForLoss <= bmr) {
+                adviceMsg += ` 注意: 为达成500赤字，摄入将低于基础代谢(${bmr} kcal)，不建议长期执行。可加强运动提高消耗。`;
+            } else {
+                adviceMsg += ` 若想每周减0.5kg，建议每日摄入控制在 ${idealIntakeForLoss} kcal 左右。`;
+            }
+        } 
+        else if (deficit < 0) {
+            let surplus = -deficit;
+            adviceMsg = `📈 当前热量盈余 ${surplus} kcal，体重有增加趋势。`;
+            if (surplus > 500) {
+                adviceMsg += ` 盈余较大，建议每日减少摄入约 ${Math.min(surplus, 700)} kcal 或增加运动消耗，逐步达到热量平衡或轻微赤字。`;
+            } else {
+                adviceMsg += ` 只需每日减少 ${surplus+200}~${surplus+400} kcal 即可进入温和减脂区间。`;
+            }
+            // 给推荐减脂摄入量
+            let targetForLoss = tdee - 400;
+            if (targetForLoss > 0) {
+                adviceMsg += ` 推荐减脂期摄入 ≈ ${targetForLoss} kcal/天。`;
+            }
+        } 
+        else {
+            // 收支平衡
+            adviceMsg = `⚖️ 当前体重维持状态。想减脂：每日制造300~500缺口 (建议摄入 ${tdee-400}~${tdee-300} kcal)；想增肌：可增加200~300 kcal盈余配合力量训练。`;
+        }
+        
+        // 展示目标摄入参考（基于TDEE-500）安全调整
+        let safeCut = tdee - 500;
+        if (safeCut < bmr && safeCut > 0) {
+            adviceMsg += `  ⚠️ 注意：若按500赤字后摄入低于基础代谢 (${bmr} kcal)，长期可能损伤代谢，推荐结合运动而非极端节食。`;
+        } else if (safeCut > 0) {
+            adviceMsg += `  🥗 参考：若要减重0.5kg/周，建议每日摄入 ≈ ${safeCut} kcal。`;
+        }
+        
+        dynamicAdviceDiv.innerHTML = adviceMsg;
+        
+        // 健康警告区域 (基于BMR，极端摄入警告)
+        let warningMsg = '';
+        if (intake < bmr && deficit > 0) {
+            warningMsg = `⚠️ 每日摄入 ${intake} kcal 低于基础代谢率 (${bmr} kcal)。长期如此会导致肌肉流失、代谢降低。建议摄入至少达到 BMR 水平，配合运动创造健康缺口。`;
+        } else if (intake < bmr * 0.8 && bmr > 0) {
+            warningMsg = `❗ 摄入热量严重不足！极低热量饮食风险高，请咨询专业人士，适当提高热量至 ${bmr} kcal 以上。`;
+        } else if (deficit > 1000) {
+            warningMsg = `⚠️ 每日热量赤字超过1000大卡，减肥速度过快（每周>1kg），容易反弹并引发健康问题。建议缩小缺口。`;
+        } else if (deficit < -800 && deficit < 0) {
+            warningMsg = `⚠️ 每日热量盈余超过800大卡，体重快速增长风险较高，注意饮食结构调整。`;
+        } else if (intake > 4000 && tdee < intake - 800) {
+            warningMsg = `🍔 摄入热量显著偏高，建议逐渐减少高热量食物，配合运动平衡消耗。`;
+        } else {
+            warningMsg = `✔️ 当前数值在常规安全范围内，保持均衡营养与规律运动效果最佳。`;
+        }
+        
+        // 额外超重或过轻提示: BMI简易提示（不干扰主要）
+        let heightM = height / 100;
+        let bmi = weight / (heightM * heightM);
+        if (bmi < 18.5 && weight > 0) {
+            warningMsg += `  ⚠️ 您的BMI=${bmi.toFixed(1)} (偏瘦)，不建议制造过大热量缺口，应以增肌或维持为主。`;
+        } else if (bmi > 28) {
+            warningMsg += `  📊 BMI=${bmi.toFixed(1)}，建议健康减脂并配合运动，推荐每日赤字300~500 kcal。`;
+        }
+        
+        healthWarningDiv.innerHTML = warningMsg;
+    }
+
+    // 防抖+实时监听所有变化事件
+    function attachEvents() {
+        const inputs = [
+            ageInput, weightInput, heightInput, caloriesInInput,
+            genderMale, genderFemale, activitySelect
+        ];
+        inputs.forEach(el => {
+            if (el.type === 'radio' || el.tagName === 'SELECT') {
+                el.addEventListener('change', updateAll);
+            } else {
+                el.addEventListener('input', updateAll);
+            }
+        });
+        // 额外确保数值变化后立即刷新
+        updateAll();
+    }
+
+    // 初始化，同时修正input范围一致性
+    function init() {
+        attachEvents();
+        // 手动触发一次
+        updateAll();
+    }
+
+    init();
+</script>
+</body>
+</html>
